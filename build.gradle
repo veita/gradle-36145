@@ -1,0 +1,28 @@
+
+import java.nio.file.Files
+import java.nio.file.Path
+
+plugins {
+	id 'java'
+}
+
+
+def jdkUrl = "https://api.adoptium.net/v3/binary/version/jdk-21.0.9+10/linux/x64/jdk/hotspot/normal/eclipse"
+def jdkArchive = layout.buildDirectory.file("jdk.tar.gz")
+def jdkDir = layout.buildDirectory.dir("jdk")
+
+tasks.register("downloadJdk") {
+    outputs.file(jdkArchive)
+    doLast {
+        new URL(jdkUrl).withInputStream { in ->
+            jdkArchive.get().asFile.withOutputStream { it << in }
+        }
+    }
+}
+
+tasks.register("extractJdk", Sync) {
+    dependsOn "downloadJdk"
+    outputs.upToDateWhen { false }
+    from tarTree(resources.gzip(jdkArchive))
+    into jdkDir
+}
